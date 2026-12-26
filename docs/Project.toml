@@ -3,11 +3,9 @@ Documenter = "e30172f5-a6a5-5a46-863b-614d45cd2de4"
 SymbolicSMT = "a0d8a0e1-65bc-4be1-9afb-79a704359442"
 SymbolicUtils = "d1185830-fcd6-423d-90d6-eec64667417b"
 Symbolics = "0c5d862f-8b57-4792-8d23-62f2024744c7"
-Z3 = "06b161dc-0161-11ea-0f74-41f836f4024b"
 
 [compat]
 Documenter = "1"
 SymbolicSMT = "1.4.1"
 SymbolicUtils = "4"
 Symbolics = "7"
-Z3 = "1.0"
