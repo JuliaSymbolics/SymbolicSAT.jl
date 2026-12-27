@@ -404,19 +404,16 @@ function unsat_core(cs::Constraints)
     core_vec = Z3.Libz3.Z3_solver_get_unsat_core(cs.context.ctx, cs.solver.solver)
     count = Int(Z3.Libz3.Z3_ast_vector_size(cs.context.ctx, core_vec))
 
-    # Collect the label strings that appear in the core
-    core_label_set = Set{String}()
+    core_label_ids = Set{UInt32}()
     for i in 0:(count - 1)
         ast = Z3.Libz3.Z3_ast_vector_get(cs.context.ctx, core_vec, i)
-        label_str = unsafe_string(Z3.Libz3.Z3_ast_to_string(cs.context.ctx, ast))
-        push!(core_label_set, label_str)
+        push!(core_label_ids, Z3.Libz3.Z3_get_ast_id(cs.context.ctx, ast))
     end
 
     # Map labels back to 1-based constraint indices
     indices = Int[]
     for (i, label) in enumerate(cs.labels)
-        label_str = unsafe_string(Z3.Libz3.Z3_ast_to_string(cs.context.ctx, label.expr))
-        if label_str in core_label_set
+        if Z3.Libz3.Z3_get_ast_id(cs.context.ctx, label.expr) in core_label_ids
             push!(indices, i)
         end
     end
