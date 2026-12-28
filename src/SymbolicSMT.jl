@@ -363,6 +363,14 @@ function resolve(x, ctx)
         true : isprovable(!(x), ctx) === true ? false : x
 end
 
+function resolve(x::Union{BasicSymbolic, Bool}, ctx::Constraints)
+    sat_pos = issatisfiable(x, ctx)
+    sat_neg = issatisfiable(!x, ctx)
+    sat_pos === true && sat_neg === false && return true
+    sat_pos === false && sat_neg === true && return false
+    return x
+end
+
 """
     unsat_core(constraints::Constraints)
 
