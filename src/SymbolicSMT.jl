@@ -1,9 +1,9 @@
 module SymbolicSMT
 
-import SymbolicUtils
-using SymbolicUtils: operation, arguments, BasicSymbolic, symtype, iscall, unwrap_const
 import Symbolics
 using Symbolics: Num, unwrap, wrap, @variables
+import SymbolicUtils
+using SymbolicUtils: operation, arguments, BasicSymbolic, symtype, iscall, unwrap_const
 import Z3
 using Z3: BoolVal, BoolVar, Context, Float64Val, IntVal, IntVar, Solver, add, check
 using PrecompileTools: @compile_workload, @setup_workload
@@ -566,13 +566,14 @@ function resolve(expr::Num, cs::Constraints)
 end
 
 @setup_workload begin
-    @variables x::Real
+    @variables x::Real y::Real
     constraints = Constraints([x > 0])
 
     @compile_workload begin
         issatisfiable(x > 1, constraints)
         isprovable(x > 0, constraints)
         resolve(x > 1, constraints)
+        unsat_core(Constraints([x > 0, y > 0, x + y < 0]))
     end
 end
 
