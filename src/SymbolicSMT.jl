@@ -1,9 +1,9 @@
 module SymbolicSMT
 
-import SymbolicUtils
-using SymbolicUtils: operation, arguments, BasicSymbolic, symtype, iscall, unwrap_const
 import Symbolics
 using Symbolics: Num, unwrap, wrap, @variables
+import SymbolicUtils
+using SymbolicUtils: operation, arguments, BasicSymbolic, symtype, iscall, unwrap_const
 import Z3
 using Z3: BoolVal, BoolVar, Context, Float64Val, IntVal, IntVar, Solver, add, check
 using PrecompileTools: @compile_workload, @setup_workload
@@ -363,6 +363,14 @@ function resolve(x, ctx)
         true : isprovable(!(x), ctx) === true ? false : x
 end
 
+function resolve(x::Union{BasicSymbolic, Bool}, ctx::Constraints)
+    sat_pos = issatisfiable(x, ctx)
+    sat_neg = issatisfiable(!x, ctx)
+    sat_pos === true && sat_neg === false && return true
+    sat_pos === false && sat_neg === true && return false
+    return x
+end
+
 """
     unsat_core(constraints::Constraints)
 
@@ -404,19 +412,16 @@ function unsat_core(cs::Constraints)
     core_vec = Z3.Libz3.Z3_solver_get_unsat_core(cs.context.ctx, cs.solver.solver)
     count = Int(Z3.Libz3.Z3_ast_vector_size(cs.context.ctx, core_vec))
 
-    # Collect the label strings that appear in the core
-    core_label_set = Set{String}()
+    core_label_ids = Set{UInt32}()
     for i in 0:(count - 1)
         ast = Z3.Libz3.Z3_ast_vector_get(cs.context.ctx, core_vec, i)
-        label_str = unsafe_string(Z3.Libz3.Z3_ast_to_string(cs.context.ctx, ast))
-        push!(core_label_set, label_str)
+        push!(core_label_ids, Z3.Libz3.Z3_get_ast_id(cs.context.ctx, ast))
     end
 
     # Map labels back to 1-based constraint indices
     indices = Int[]
     for (i, label) in enumerate(cs.labels)
-        label_str = unsafe_string(Z3.Libz3.Z3_ast_to_string(cs.context.ctx, label.expr))
-        if label_str in core_label_set
+        if Z3.Libz3.Z3_get_ast_id(cs.context.ctx, label.expr) in core_label_ids
             push!(indices, i)
         end
     end
@@ -561,13 +566,14 @@ function resolve(expr::Num, cs::Constraints)
 end
 
 @setup_workload begin
-    @variables x::Real
+    @variables x::Real y::Real
     constraints = Constraints([x > 0])
 
     @compile_workload begin
         issatisfiable(x > 1, constraints)
         isprovable(x > 0, constraints)
         resolve(x > 1, constraints)
+        unsat_core(Constraints([x > 0, y > 0, x + y < 0]))
     end
 end
 
