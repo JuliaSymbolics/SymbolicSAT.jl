@@ -325,9 +325,6 @@ The boolean value itself.
 """
 issatisfiable(expr::Bool, Constraints) = expr
 
-boolsym(x::BasicSymbolic) = symtype(x) == Bool
-boolsym(x) = false
-
 """
     resolve(expr, constraints::Constraints)
 
