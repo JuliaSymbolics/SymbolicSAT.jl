@@ -42,6 +42,18 @@ using Test
         @test issatisfiable(x == 7, cs_contradiction) == false
     end
 
+    @testset "Resolve" begin
+        cs = Constraints([x >= 0])
+        @test resolve(x >= 0, cs) === true
+        @test resolve(x < 0, cs) === false
+        @test isequal(resolve(x > 0, cs), x > 0)
+
+        contradictory = Constraints([x >= 10, x <= 5])
+        @test isequal(resolve(x >= 0, contradictory), x >= 0)
+        @test resolve(true, contradictory) === true
+        @test resolve(false, contradictory) === false
+    end
+
     @testset "Complex Expressions" begin
         cs = Constraints([x >= 0, y >= 0, x + y <= 10])
 
